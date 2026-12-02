@@ -1,11 +1,10 @@
-from fastapi import FastAPI, HTTPException,Query
 from models import Orders,Users,Products
 from schemas import OrderCreate, OrderOut, OrderUpdate,ProductOut
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from database import get_db,SessionLocal
-from auth import verify_password,create_access_token,decode_access_token
+from app.database import get_db
+from app.auth import verify_password,create_access_token,decode_access_token
 from typing import Optional
 app = FastAPI(title="Secure Orders API")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
@@ -40,7 +39,7 @@ def read_me(current_user: Users = Depends(get_current_user)):
     return {"id": current_user.id, "email": current_user.email, "role": current_user.role}
 
 @app.post("/orders", response_model=OrderOut, status_code=201)
-def create_order(payload: OrderCreate,db: Session = Depends(get_db)):
+def create_order(payload: OrderCreate,db: Session = Depends(get_db),current_user:Users = Depends(get_current_user)):
     order = Orders(**payload.model_dump(), status="pending")
     db.add(order)
     db.commit()

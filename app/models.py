@@ -3,7 +3,7 @@ from decimal import Decimal
 from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, func, CheckConstraint, UniqueConstraint,Enum
 from sqlalchemy.orm import Mapped, mapped_column
 import enum
-from database import Base
+from app.database import Base
 
 class UserRoles(str,enum.Enum):
     admin = "admin"
