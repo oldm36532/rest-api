@@ -1,15 +1,29 @@
-from models import Orders,Users,Products
-from schemas import OrderCreate, OrderOut, OrderUpdate,ProductOut
-from fastapi import Depends, FastAPI, HTTPException, status
+from app.models import Orders,Users,Products
+from app.schemas import OrderCreate, OrderOut, OrderUpdate, ProductOut, UserOut,UserCreate
+from fastapi import Depends, FastAPI, HTTPException, status, Query
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.auth import verify_password,create_access_token,decode_access_token
+from app.auth import verify_password,create_access_token,decode_access_token,hash_password
 from typing import Optional
 app = FastAPI(title="Secure Orders API")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
-
+@app.post("/register",response_model=UserOut,status_code=201)
+def create_user(payload:UserCreate,db: Session = Depends(get_db)):
+    existing_user = db.query(Users).filter(Users.email == payload.email).first()
+    if existing_user:
+        raise HTTPException(status_code=400, detail="User already registered")
+    hashed_pw=hash_password(payload.password)
+    new_user = Users(
+        email = payload.email,
+        hashed_pw = hashed_pw,
+        role = "member"
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return new_user
 @app.post("/token")
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = db.query(Users).filter(Users.email == form.username).first()
@@ -40,15 +54,19 @@ def read_me(current_user: Users = Depends(get_current_user)):
 
 @app.post("/orders", response_model=OrderOut, status_code=201)
 def create_order(payload: OrderCreate,db: Session = Depends(get_db),current_user:Users = Depends(get_current_user)):
-    order = Orders(**payload.model_dump(), status="pending")
+    product= db.query(Products).filter(Products.id == payload.product_id).first()
+    if product is None:
+        raise HTTPException(status_code=400, detail="Product not found")
+    order_data =payload.model_dump(exclude={"user_id"})
+    order = Orders(**order_data,user_id = current_user.id,status="pending")
     db.add(order)
     db.commit()
     db.refresh(order)
     return order
 
 @app.get("/orders", response_model=list[OrderOut], status_code=200)
-def orders(skip: int = 0, limit: int = 100, db: Session = Depends(get_db),current_user:
-    Users = Depends(get_current_user),status:Optional[str]=None,product_id:Optional[int] = None):
+def orders(skip: int = 0, limit: int = Query(100,le=100), db: Session = Depends(get_db),current_user:
+    Users = Depends(get_current_user),status:Optional[str]=None,product_id:Optional[int] = None,):
     query = db.query(Orders)
     if current_user.role !="admin":
         query= query.filter(Orders.user_id == current_user.id)

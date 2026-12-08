@@ -1,5 +1,5 @@
 from datetime import datetime
-
+from enum import Enum
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -13,6 +13,12 @@ class OrderUpdate(BaseModel):
     quantity: int | None = Field(default=None, gt=0)
     status: str | None = None
 
+class OrderStatus(str, Enum):
+    pending = 'pending'
+    paid = 'paid'
+    cancelled = 'cancelled'
+    delivered = 'delivered'
+    shipped = 'shipped'
 
 class OrderOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -21,14 +27,28 @@ class OrderOut(BaseModel):
     user_id: int
     product_id: int
     quantity: int
-    status: str
+    status: OrderStatus
     created_at: datetime
 
 class ProductOut(BaseModel):
     id: int
     name:str
-    quantity: int=Field(gt=0)
     price: float=Field(gt=0)
     stock: int=Field(gt=0)
     category: str
     description: str
+    model_config = ConfigDict(from_attributes=True)
+
+class UserRoles(str, Enum):
+    admin = "admin"
+    member = "member"
+    customer = "customer"
+
+class UserOut(BaseModel):
+     id: int
+     email: str
+     role: UserRoles
+
+class UserCreate(BaseModel):
+    email: str
+    password: str
