@@ -3,21 +3,24 @@ from app.schemas import OrderCreate, OrderOut, OrderUpdate, ProductOut, UserOut,
 from fastapi import Depends, FastAPI, HTTPException, status, Query
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from app.database import get_db
+from app.database import get_db,Base,engine
 from app.auth import verify_password,create_access_token,decode_access_token,hash_password
 from typing import Optional
+from app import models
 app = FastAPI(title="Secure Orders API")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+Base.metadata.create_all(bind=engine)
 
 @app.post("/register",response_model=UserOut,status_code=201)
 def create_user(payload:UserCreate,db: Session = Depends(get_db)):
     existing_user = db.query(Users).filter(Users.email == payload.email).first()
     if existing_user:
-        raise HTTPException(status_code=400, detail="User already registered")
+        raise HTTPException(status_code=409, detail="User already registered")
     hashed_pw=hash_password(payload.password)
     new_user = Users(
+        full_name=payload.full_name,
         email = payload.email,
-        hashed_pw = hashed_pw,
+        hashed_password = hashed_pw,
         role = "member"
     )
     db.add(new_user)
@@ -56,9 +59,8 @@ def read_me(current_user: Users = Depends(get_current_user)):
 def create_order(payload: OrderCreate,db: Session = Depends(get_db),current_user:Users = Depends(get_current_user)):
     product= db.query(Products).filter(Products.id == payload.product_id).first()
     if product is None:
-        raise HTTPException(status_code=400, detail="Product not found")
-    order_data =payload.model_dump(exclude={"user_id"})
-    order = Orders(**order_data,user_id = current_user.id,status="pending")
+        raise HTTPException(status_code=404, detail="Product not found")
+    order = Orders(user_id=current_user.id, product_id=product.id, quantity=payload.quantity)
     db.add(order)
     db.commit()
     db.refresh(order)

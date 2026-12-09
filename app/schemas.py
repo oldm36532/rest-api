@@ -4,14 +4,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class OrderCreate(BaseModel):
-    user_id: int
     product_id: int
     quantity: int = Field(gt=0)
-
-
-class OrderUpdate(BaseModel):
-    quantity: int | None = Field(default=None, gt=0)
-    status: str | None = None
 
 class OrderStatus(str, Enum):
     pending = 'pending'
@@ -19,6 +13,12 @@ class OrderStatus(str, Enum):
     cancelled = 'cancelled'
     delivered = 'delivered'
     shipped = 'shipped'
+
+class OrderUpdate(BaseModel):
+    quantity: int | None = Field(default=None, gt=0)
+    status: OrderStatus
+
+
 
 class OrderOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -45,6 +45,7 @@ class UserRoles(str, Enum):
     customer = "customer"
 
 class UserOut(BaseModel):
+     model_config = ConfigDict(from_attributes=True)
      id: int
      email: str
      role: UserRoles
@@ -52,3 +53,4 @@ class UserOut(BaseModel):
 class UserCreate(BaseModel):
     email: str
     password: str
+    full_name: str

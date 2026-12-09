@@ -37,7 +37,7 @@ class Orders(Base):
     quantity:Mapped[int] = mapped_column(CheckConstraint('quantity>0'),nullable=False,server_default="1",)
     status:Mapped[str] = mapped_column(String,nullable=False,server_default='pending')
     created_at:Mapped[datetime] = mapped_column(DateTime,nullable=False,server_default=func.now())
-    __table_args__ = (UniqueConstraint('user_id','product_id'))
+
 
 
 
